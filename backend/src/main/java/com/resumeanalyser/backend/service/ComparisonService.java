@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.resumeanalyser.backend.dto.ComparisonResponse;
 import com.resumeanalyser.backend.dto.RankedResumeDto;
+import com.resumeanalyser.backend.model.ComparisonRecord;
 import com.resumeanalyser.backend.model.JobDescription;
 import com.resumeanalyser.backend.model.ResumeDocument;
 import com.resumeanalyser.backend.model.User;
@@ -50,7 +51,7 @@ public class ComparisonService {
         job.setTitle("Comparison Job");
         job.setContentText(jobText);
         job.setCreatedAt(LocalDateTime.now());
-        long jobId = jobRepository.save(job);
+        long jobId = jobRepository.save(job).getId();
 
         List<String> ids = new ArrayList<>();
         List<RankedResumeDto> rankedList = new ArrayList<>();
@@ -62,7 +63,7 @@ public class ComparisonService {
             resume.setFilename(file.getOriginalFilename());
             resume.setContentText(parsed.getText());
             resume.setCreatedAt(LocalDateTime.now());
-            long resumeId = resumeRepository.save(resume);
+            long resumeId = resumeRepository.save(resume).getId();
             ids.add(String.valueOf(resumeId));
 
             MLClient.MLResponse mlResult = mlClient.analyze(parsed.getText(), jobText);
@@ -71,7 +72,13 @@ public class ComparisonService {
         }
 
         rankedList.sort(Comparator.comparingDouble(RankedResumeDto::getMatchScore).reversed());
-        comparisonRepository.save(user.getId(), jobId, jsonUtils.toJson(ids), jsonUtils.toJson(rankedList));
+        ComparisonRecord comparisonRecord = new ComparisonRecord();
+        comparisonRecord.setUserId(user.getId());
+        comparisonRecord.setJobId(jobId);
+        comparisonRecord.setResumeIds(jsonUtils.toJson(ids));
+        comparisonRecord.setRanking(jsonUtils.toJson(rankedList));
+        comparisonRecord.setCreatedAt(LocalDateTime.now());
+        comparisonRepository.save(comparisonRecord);
         return new ComparisonResponse(rankedList);
     }
 }

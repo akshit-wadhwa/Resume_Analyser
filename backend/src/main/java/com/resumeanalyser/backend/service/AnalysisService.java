@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,9 +15,11 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.resumeanalyser.backend.dto.AnalysisResultDto;
+import com.resumeanalyser.backend.dto.LearningResourceDto;
 import com.resumeanalyser.backend.dto.ProcessingStepDto;
 import com.resumeanalyser.backend.model.AnalysisResult;
 import com.resumeanalyser.backend.model.JobDescription;
+import com.resumeanalyser.backend.model.LearningResource;
 import com.resumeanalyser.backend.model.ResumeDocument;
 import com.resumeanalyser.backend.model.User;
 import com.resumeanalyser.backend.repository.AnalysisResultRepository;
@@ -38,6 +41,7 @@ public class AnalysisService {
     private final AnalysisResultRepository analysisResultRepository;
     private final CacheService cacheService;
     private final AnalysisTracker tracker;
+    private final GenAIRecommendationService genAIRecommendationService;
     private final Executor analysisExecutor;
     private final JsonUtils jsonUtils;
 
@@ -48,6 +52,7 @@ public class AnalysisService {
             AnalysisResultRepository analysisResultRepository,
             CacheService cacheService,
             AnalysisTracker tracker,
+            GenAIRecommendationService genAIRecommendationService,
             Executor analysisExecutor,
             ObjectMapper mapper) {
         this.parsingService = parsingService;
@@ -57,6 +62,7 @@ public class AnalysisService {
         this.analysisResultRepository = analysisResultRepository;
         this.cacheService = cacheService;
         this.tracker = tracker;
+        this.genAIRecommendationService = genAIRecommendationService;
         this.analysisExecutor = analysisExecutor;
         this.jsonUtils = new JsonUtils(mapper);
     }
@@ -102,19 +108,18 @@ public class AnalysisService {
             MLClient.MLResponse mlResult = mlClient.analyze(resumeResult.getText(), jobContent);
             steps.add(newStep("ML analysis", "DONE"));
 
-            steps.add(newStep("Store results", "RUNNING"));
-            long resumeId = resumeRepository.save(buildResume(user, resumeFilename, resumeResult.getText()));
-            long jobId = jobRepository.save(buildJob(user, jobContent));
-            AnalysisResult result = buildAnalysisResult(user, resumeId, jobId, mlResult);
+            steps.add(newStep("GenAI recommendations", "RUNNING"));
+            GenAIRecommendationService.RecommendationPack recommendationPack =
+                    genAIRecommendationService.enrich(resumeResult.getText(), jobContent, mlResult);
+            steps.add(newStep("GenAI recommendations", "DONE"));
 
-            analysisResultRepository.save(
-                    result,
-                    jsonUtils.toJson(result.getMatchedSkills()),
-                    jsonUtils.toJson(result.getMissingSkills()),
-                    jsonUtils.toJson(result.getWeaknesses()),
-                    jsonUtils.toJson(result.getRecommendations()),
-                    jsonUtils.toJson(steps)
-            );
+            steps.add(newStep("Store results", "RUNNING"));
+                long resumeId = resumeRepository.save(buildResume(user, resumeFilename, resumeResult.getText())).getId();
+                long jobId = jobRepository.save(buildJob(user, jobContent)).getId();
+            AnalysisResult result = buildAnalysisResult(user, resumeId, jobId, mlResult, recommendationPack);
+                result.setProcessingStepsJson(jsonUtils.toJson(steps));
+
+                analysisResultRepository.save(result);
             steps.add(newStep("Store results", "DONE"));
 
             AnalysisResultDto resultDto = toDto(analysisId, result, steps);
@@ -172,7 +177,11 @@ public class AnalysisService {
         return job;
     }
 
-    private AnalysisResult buildAnalysisResult(User user, long resumeId, long jobId, MLClient.MLResponse ml) {
+    private AnalysisResult buildAnalysisResult(User user,
+            long resumeId,
+            long jobId,
+            MLClient.MLResponse ml,
+            GenAIRecommendationService.RecommendationPack recommendationPack) {
         AnalysisResult result = new AnalysisResult();
         result.setUserId(user.getId());
         result.setResumeId(resumeId);
@@ -186,6 +195,11 @@ public class AnalysisService {
         result.setExperienceYears(ml.experience_years);
         result.setEducation(ml.education);
         result.setSeniority(ml.seniority);
+        result.setGenAiSummary(recommendationPack.getSummary());
+        result.setMissingResumeSections(recommendationPack.getMissingResumeSections());
+        result.setJdGapInsights(recommendationPack.getJdGapInsights());
+        result.setLearningResources(recommendationPack.getLearningResources());
+        result.setInterviewFocusAreas(recommendationPack.getInterviewFocusAreas());
         result.setCreatedAt(LocalDateTime.now());
         return result;
     }
@@ -203,7 +217,12 @@ public class AnalysisService {
         dto.setMissingSkills(result.getMissingSkills());
         dto.setWeaknesses(result.getWeaknesses());
         dto.setRecommendations(result.getRecommendations());
-        dto.setExperienceYears(result.getExperienceYears());
+        dto.setGenAiSummary(result.getGenAiSummary());
+        dto.setMissingResumeSections(result.getMissingResumeSections());
+        dto.setJdGapInsights(result.getJdGapInsights());
+        dto.setLearningResources(toLearningResourceDtos(result.getLearningResources()));
+        dto.setInterviewFocusAreas(result.getInterviewFocusAreas());
+        dto.setExperienceYears(result.getExperienceYears() != null ? result.getExperienceYears() : 0.0);
         dto.setEducation(result.getEducation());
         dto.setSeniority(result.getSeniority());
         dto.setProcessingSteps(steps);
@@ -211,7 +230,7 @@ public class AnalysisService {
     }
 
     public List<AnalysisResultDto> getUserAnalysisHistory(long userId) {
-        List<AnalysisResult> rows = analysisResultRepository.findByUserId(userId);
+        List<AnalysisResult> rows = analysisResultRepository.findTop50ByUserIdOrderByCreatedAtDesc(userId);
         List<AnalysisResultDto> list = new ArrayList<>();
         for (AnalysisResult row : rows) {
             AnalysisResultDto resultDto = new AnalysisResultDto();
@@ -221,12 +240,34 @@ public class AnalysisService {
             resultDto.setMissingSkills(row.getMissingSkills());
             resultDto.setWeaknesses(row.getWeaknesses());
             resultDto.setRecommendations(row.getRecommendations());
-            resultDto.setExperienceYears(row.getExperienceYears());
+            resultDto.setGenAiSummary(row.getGenAiSummary());
+            resultDto.setMissingResumeSections(row.getMissingResumeSections());
+            resultDto.setJdGapInsights(row.getJdGapInsights());
+            resultDto.setLearningResources(toLearningResourceDtos(row.getLearningResources()));
+            resultDto.setInterviewFocusAreas(row.getInterviewFocusAreas());
+            resultDto.setExperienceYears(row.getExperienceYears() != null ? row.getExperienceYears() : 0.0);
             resultDto.setEducation(row.getEducation());
             resultDto.setSeniority(row.getSeniority());
             resultDto.setCreatedAt(row.getCreatedAt());
             list.add(resultDto);
         }
         return list;
+    }
+
+    private List<LearningResourceDto> toLearningResourceDtos(List<LearningResource> resources) {
+        if (resources == null || resources.isEmpty()) {
+            return List.of();
+        }
+        return resources.stream().map(this::toLearningResourceDto).collect(Collectors.toList());
+    }
+
+    private LearningResourceDto toLearningResourceDto(LearningResource resource) {
+        LearningResourceDto dto = new LearningResourceDto();
+        dto.setTitle(resource.getTitle());
+        dto.setPlatform(resource.getPlatform());
+        dto.setType(resource.getType());
+        dto.setUrl(resource.getUrl());
+        dto.setReason(resource.getReason());
+        return dto;
     }
 }

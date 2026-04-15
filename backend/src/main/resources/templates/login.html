@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resume Analyzer - Login</title>
+    <link rel="stylesheet" th:href="@{/css/mvc.css}" />
+  </head>
+  <body>
+    <div class="page-wrap">
+      <div class="card auth-card">
+        <h1>Resume Analyzer</h1>
+        <p class="subtitle">
+         
+        </p>
+
+        <p class="error" th:if="${error}" th:text="${error}"></p>
+
+        <form method="post" th:action="@{/web/login}">
+          <label>Email</label>
+          <input type="email" name="email" required />
+
+          <label>Password</label>
+          <input type="password" name="password" required />
+
+          <button type="submit">Login</button>
+        </form>
+
+        <p class="alt-link">
+          No account? <a th:href="@{/web/register}">Create one</a>
+        </p>
+      </div>
+    </div>
+  </body>
+</html>

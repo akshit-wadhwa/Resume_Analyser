@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resume Analyzer - Analyzing</title>
+    <link rel="stylesheet" th:href="@{/css/mvc.css}" />
+  </head>
+  <body>
+    <div class="page-wrap narrow">
+      <div class="card">
+        <h1>Analysis In Progress</h1>
+        <p class="subtitle" th:text="'Analysis ID: ' + ${analysisId}"></p>
+        <p id="status">Starting analysis...</p>
+
+        <div id="result" class="hidden">
+          <h2>Result</h2>
+          <p>Match Score: <strong id="matchScore"></strong></p>
+          <p>Confidence Score: <strong id="confidenceScore"></strong></p>
+          <p>Matched Skills: <span id="matchedSkills"></span></p>
+          <p>Missing Skills: <span id="missingSkills"></span></p>
+
+          <div class="insight-block">
+            <h3>Professional Insight</h3>
+            <p id="genAiSummary" class="subtitle"></p>
+          </div>
+
+          <div class="insight-block">
+            <h3>Missing Resume Sections</h3>
+            <ul id="missingSections"></ul>
+          </div>
+
+          <div class="insight-block">
+            <h3>JD Gap Insights</h3>
+            <ul id="jdGapInsights"></ul>
+          </div>
+
+          <div class="insight-block">
+            <h3>Interview Focus Areas</h3>
+            <ul id="interviewFocusAreas"></ul>
+          </div>
+
+          <div class="insight-block">
+            <h3>Recommended Courses and Videos</h3>
+            <div id="learningResources" class="resource-grid"></div>
+          </div>
+
+          <a th:href="@{/web/history}">View full history</a>
+        </div>
+      </div>
+    </div>
+
+    <script th:inline="javascript">
+      const analysisId = /*[[${analysisId}]]*/ "";
+
+      const renderList = (id, values) => {
+        const node = document.getElementById(id);
+        const items = values || [];
+        if (!node) {
+          return;
+        }
+        node.innerHTML = items.length
+          ? items.map((item) => `<li>${item}</li>`).join("")
+          : "<li>No additional gaps identified.</li>";
+      };
+
+      const renderResources = (resources) => {
+        const node = document.getElementById("learningResources");
+        const items = resources || [];
+        if (!node) {
+          return;
+        }
+
+        if (!items.length) {
+          node.innerHTML = "<p>No recommendations generated yet.</p>";
+          return;
+        }
+
+        node.innerHTML = items
+          .map(
+            (item) => `
+              <a class="resource-card" href="${item.url}" target="_blank" rel="noopener noreferrer">
+                <span class="chip">${item.platform || "Learning"}</span>
+                <h4>${item.title || "Resource"}</h4>
+                <p>${item.reason || "Useful to close the identified skill gap."}</p>
+                <small>${item.type || "Course"}</small>
+              </a>
+            `,
+          )
+          .join("");
+      };
+
+      const poll = async () => {
+        const response = await fetch(`/web/status/${analysisId}`);
+        if (!response.ok) {
+          document.getElementById("status").innerText =
+            "Unable to fetch status.";
+          return;
+        }
+
+        const data = await response.json();
+        document.getElementById("status").innerText = `Status: ${data.status}`;
+
+        if (data.status === "COMPLETED" && data.result) {
+          document.getElementById("result").classList.remove("hidden");
+          document.getElementById("matchScore").innerText =
+            data.result.matchScore;
+          document.getElementById("confidenceScore").innerText =
+            data.result.confidenceScore;
+          document.getElementById("matchedSkills").innerText = (
+            data.result.matchedSkills || []
+          ).join(", ");
+          document.getElementById("missingSkills").innerText = (
+            data.result.missingSkills || []
+          ).join(", ");
+          document.getElementById("genAiSummary").innerText =
+            data.result.genAiSummary ||
+            "Add stronger JD-aligned evidence and upskilling projects.";
+
+          renderList("missingSections", data.result.missingResumeSections);
+          renderList("jdGapInsights", data.result.jdGapInsights);
+          renderList("interviewFocusAreas", data.result.interviewFocusAreas);
+          renderResources(data.result.learningResources);
+          return;
+        }
+
+        if (data.status === "FAILED") {
+          document.getElementById("status").innerText =
+            `Failed: ${data.errorMessage || "Unknown error"}`;
+          return;
+        }
+
+        setTimeout(poll, 2000);
+      };
+
+      poll();
+    </script>
+  </body>
+</html>

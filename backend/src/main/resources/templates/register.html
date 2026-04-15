@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resume Analyzer - Register</title>
+    <link rel="stylesheet" th:href="@{/css/mvc.css}" />
+  </head>
+  <body>
+    <div class="page-wrap">
+      <div class="card auth-card">
+        <h1>Create Account</h1>
+        <p class="subtitle">Join Resume Analyzer and run skill-gap analysis.</p>
+
+        <p class="error" th:if="${error}" th:text="${error}"></p>
+
+        <form method="post" th:action="@{/web/register}">
+          <label>Email</label>
+          <input type="email" name="email" required />
+
+          <label>Password</label>
+          <input type="password" name="password" minlength="6" required />
+
+          <button type="submit">Register</button>
+        </form>
+
+        <p class="alt-link">
+          Already registered? <a th:href="@{/web/login}">Sign in</a>
+        </p>
+      </div>
+    </div>
+  </body>
+</html>

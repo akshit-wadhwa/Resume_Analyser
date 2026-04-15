@@ -1,21 +1,8 @@
 package com.resumeanalyser.backend.repository;
 
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Repository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-@Repository
-public class ComparisonRepository {
+import com.resumeanalyser.backend.model.ComparisonRecord;
 
-    private final JdbcTemplate jdbcTemplate;
-
-    public ComparisonRepository(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
-    }
-
-    public void save(long userId, long jobId, String resumeIdsJson, String rankingJson) {
-        jdbcTemplate.update(
-                "INSERT INTO comparisons (user_id, job_id, resume_ids, ranking) VALUES (?, ?, ?, ?)",
-                userId, jobId, resumeIdsJson, rankingJson
-        );
-    }
+public interface ComparisonRepository extends JpaRepository<ComparisonRecord, Long> {
 }

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resume Analyzer - History</title>
+    <link rel="stylesheet" th:href="@{/css/mvc.css}" />
+  </head>
+  <body>
+    <div class="page-wrap">
+      <div class="topbar">
+        <h1>Analysis History</h1>
+        <a th:href="@{/web/dashboard}">Back to dashboard</a>
+      </div>
+
+      <div class="card" th:if="${#lists.isEmpty(history)}">
+        <p>No analysis records found yet.</p>
+      </div>
+
+      <div class="card" th:each="entry : ${history}">
+        <h3 th:text="'Match Score: ' + ${entry.matchScore}"></h3>
+        <p th:text="'Confidence: ' + ${entry.confidenceScore}"></p>
+        <p
+          th:if="${entry.createdAt}"
+          th:text="'Created: ' + ${#temporals.format(entry.createdAt, 'dd MMM yyyy HH:mm')}"
+        ></p>
+        <p>
+          <strong>Matched:</strong>
+          <span th:text="${entry.matchedSkills}"></span>
+        </p>
+        <p>
+          <strong>Missing:</strong>
+          <span th:text="${entry.missingSkills}"></span>
+        </p>
+        <p>
+          <strong>Recommendations:</strong>
+          <span th:text="${entry.recommendations}"></span>
+        </p>
+
+        <div class="insight-block" th:if="${entry.genAiSummary}">
+          <h4>Professional Insight</h4>
+          <p th:text="${entry.genAiSummary}"></p>
+        </div>
+
+        <div class="insight-block">
+          <h4>Missing Resume Sections</h4>
+          <ul>
+            <li
+              th:each="item : ${entry.missingResumeSections}"
+              th:text="${item}"
+            ></li>
+          </ul>
+        </div>
+
+        <div class="insight-block">
+          <h4>JD Gap Insights</h4>
+          <ul>
+            <li th:each="item : ${entry.jdGapInsights}" th:text="${item}"></li>
+          </ul>
+        </div>
+
+        <div
+          class="insight-block"
+          th:if="${not #lists.isEmpty(entry.learningResources)}"
+        >
+          <h4>Recommended Upskilling Content</h4>
+          <div class="resource-grid">
+            <a
+              class="resource-card"
+              th:each="resource : ${entry.learningResources}"
+              th:href="${resource.url}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span class="chip" th:text="${resource.platform}"></span>
+              <h4 th:text="${resource.title}"></h4>
+              <p th:text="${resource.reason}"></p>
+              <small th:text="${resource.type}"></small>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

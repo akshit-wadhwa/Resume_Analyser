@@ -45,6 +45,12 @@ CREATE TABLE IF NOT EXISTS analysis_results (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE analysis_results ADD COLUMN IF NOT EXISTS gen_ai_summary TEXT;
+ALTER TABLE analysis_results ADD COLUMN IF NOT EXISTS missing_resume_sections TEXT;
+ALTER TABLE analysis_results ADD COLUMN IF NOT EXISTS jd_gap_insights TEXT;
+ALTER TABLE analysis_results ADD COLUMN IF NOT EXISTS learning_resources TEXT;
+ALTER TABLE analysis_results ADD COLUMN IF NOT EXISTS interview_focus_areas TEXT;
+
 CREATE INDEX IF NOT EXISTS idx_analysis_results_user_id ON analysis_results(user_id);
 CREATE INDEX IF NOT EXISTS idx_analysis_results_created_at ON analysis_results(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_analysis_results_match_score ON analysis_results(match_score DESC);

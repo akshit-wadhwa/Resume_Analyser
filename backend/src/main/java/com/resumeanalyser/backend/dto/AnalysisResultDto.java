@@ -12,6 +12,11 @@ public class AnalysisResultDto {
     private List<String> missingSkills;
     private List<String> weaknesses;
     private List<String> recommendations;
+    private String genAiSummary;
+    private List<String> missingResumeSections;
+    private List<String> jdGapInsights;
+    private List<LearningResourceDto> learningResources;
+    private List<String> interviewFocusAreas;
     private double experienceYears;
     private List<String> education;
     private String seniority;
@@ -72,6 +77,46 @@ public class AnalysisResultDto {
 
     public void setRecommendations(List<String> recommendations) {
         this.recommendations = recommendations;
+    }
+
+    public String getGenAiSummary() {
+        return genAiSummary;
+    }
+
+    public void setGenAiSummary(String genAiSummary) {
+        this.genAiSummary = genAiSummary;
+    }
+
+    public List<String> getMissingResumeSections() {
+        return missingResumeSections;
+    }
+
+    public void setMissingResumeSections(List<String> missingResumeSections) {
+        this.missingResumeSections = missingResumeSections;
+    }
+
+    public List<String> getJdGapInsights() {
+        return jdGapInsights;
+    }
+
+    public void setJdGapInsights(List<String> jdGapInsights) {
+        this.jdGapInsights = jdGapInsights;
+    }
+
+    public List<LearningResourceDto> getLearningResources() {
+        return learningResources;
+    }
+
+    public void setLearningResources(List<LearningResourceDto> learningResources) {
+        this.learningResources = learningResources;
+    }
+
+    public List<String> getInterviewFocusAreas() {
+        return interviewFocusAreas;
+    }
+
+    public void setInterviewFocusAreas(List<String> interviewFocusAreas) {
+        this.interviewFocusAreas = interviewFocusAreas;
     }
 
     public double getExperienceYears() {

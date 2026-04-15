@@ -40,9 +40,7 @@ public class AuthService {
         user.setEmail(email);
         user.setPasswordHash(HashingUtils.sha256(password));
         user.setRole("USER");
-        long id = userRepository.save(user);
-        user.setId(id);
-        return user;
+        return userRepository.save(user);
     }
 
     public User getUserByEmail(String email) {

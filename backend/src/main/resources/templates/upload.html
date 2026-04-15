@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resume Analyzer - Upload</title>
+    <link rel="stylesheet" th:href="@{/css/mvc.css}" />
+  </head>
+  <body>
+    <div class="page-wrap narrow">
+      <div class="topbar">
+        <h1>Upload Resume</h1>
+        <a th:href="@{/web/dashboard}">Back to dashboard</a>
+      </div>
+
+      <div class="card">
+        <p class="error" th:if="${error}" th:text="${error}"></p>
+
+        <form
+          method="post"
+          enctype="multipart/form-data"
+          th:action="@{/web/analyze}"
+        >
+          <label>Resume File</label>
+          <input type="file" name="resume" required />
+
+          <label>Job Description Text</label>
+          <textarea
+            name="jobText"
+            rows="8"
+            placeholder="Paste job description here"
+          ></textarea>
+
+          <label>Or Job Description File</label>
+          <input type="file" name="jobFile" />
+
+          <button type="submit">Analyze</button>
+        </form>
+      </div>
+    </div>
+  </body>
+</html>

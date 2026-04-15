@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resume Analyzer - Dashboard</title>
+    <link rel="stylesheet" th:href="@{/css/mvc.css}" />
+  </head>
+  <body>
+    <div class="page-wrap">
+      <div class="topbar">
+        <div>
+          <h1>Dashboard</h1>
+          <p class="subtitle" th:text="'Logged in as ' + ${user.email}"></p>
+        </div>
+        <form method="post" th:action="@{/web/logout}">
+          <button type="submit" class="ghost">Logout</button>
+        </form>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Your Analyses</h3>
+          <p class="metric" th:text="${historyCount}"></p>
+          <a th:href="@{/web/history}">View history</a>
+        </div>
+        <div class="card">
+          <h3>Total Users</h3>
+          <p class="metric" th:text="${adminSummary.totalUsers}"></p>
+        </div>
+        <div class="card">
+          <h3>Total Analyses</h3>
+          <p class="metric" th:text="${adminSummary.totalAnalyses}"></p>
+        </div>
+        <div class="card">
+          <h3>Avg Match Score</h3>
+          <p
+            class="metric"
+            th:text="${#numbers.formatDecimal(adminSummary.averageMatchScore, 1, 2)}"
+          ></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Start New Analysis</h2>
+        <p>Upload a resume and add a job description to evaluate fit.</p>
+        <a class="button" th:href="@{/web/upload}">Go to upload</a>
+      </div>
+    </div>
+  </body>
+</html>

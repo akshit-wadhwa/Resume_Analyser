@@ -7,6 +7,13 @@ spring:
     username: postgres
     password: Akshit@123
     driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
   sql:
     init:
       mode: always
@@ -16,6 +23,11 @@ ml:
   endpoint: ${ML_ENDPOINT:http://localhost:8000/analyze}
   connect-timeout-ms: 5000
   read-timeout-ms: 60000
+  genai:
+    enabled: ${GENAI_ENABLED:false}
+    endpoint: ${GENAI_ENDPOINT:https://api.openai.com/v1/chat/completions}
+    api-key: ${GENAI_API_KEY:}
+    model: ${GENAI_MODEL:gpt-4o-mini}
 
 app:
   cache:
